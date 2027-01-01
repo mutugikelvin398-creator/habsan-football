@@ -1,14 +1,30 @@
 <!DOCTYPE html>
-let squad=[
-['LWF',102,'Leo 10 🧔🏻',32,10],['RWF',104,'Cristiano 7',68,10],['CF',104,'Habsan 9',50,24],
-['CMF',99,'Victor 8',32,42],['AMF',101,'Maestro 20',68,42],['DMF',98,'Engine 5',50,60],
-['LB',99,'Kevin 3',14,76],['CB',99,'Wall 4',38,80],['CB',98,'Rock 2',62,80],
-['RB',99,'Speedy 22',86,76],['GK',104,'Safe Hands 1',50,94]];<html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Habsan Football 3D</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-body{margin:0;overflow:hidden;background:#001a4d;font-family:Arial;color:#fff}
-#hud{position:fixed;top:8px;width:100%;text-align:center;font-size:20px;font-weight:bold;z-index:2}
+body{margin:0;overflow:hidden;background:#000;font-family:Arial;color:#fff}
+#team{position:fixed;inset:0;background:#050505;z-index:5;display:flex}
+#side{width:15%;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:15px}
+.icon{width:58px;height:58px;background:#fff;border-radius:12px;font-size:32px;
+display:flex;align-items:center;justify-content:center}
+#back{margin-top:auto;margin-bottom:15px;background:#00a2ff;color:#fff;border:0;
+padding:12px 18px;border-radius:8px;font-weight:bold}
+#pitch{position:relative;flex:1;background:radial-gradient(#14532d,#052e16);
+border-left:2px solid #333;border-right:2px solid #333}
+#pitch:before{content:"";position:absolute;left:8%;right:8%;top:4%;bottom:4%;
+border:2px solid rgba(255,255,255,.5)}
+.card{position:absolute;transform:translate(-50%,-50%);width:62px;text-align:center;
+background:linear-gradient(160deg,#111,#444);border:2px solid #ffd400;border-radius:7px;
+padding:3px 1px;font-size:10px;font-weight:bold;box-shadow:0 3px 8px #000}
+.card .face{font-size:25px;background:linear-gradient(#87ceeb,#159947);border-radius:5px}
+.card b{color:#ffd400;font-size:17px}
+#right{width:20%;text-align:center;padding-top:35px}
+#right small{color:#ccc}#strength{font-size:34px;color:#ffd400;font-weight:bold}
+#bonus{font-size:20px;font-weight:bold;margin:8px}
+#tomatch{position:absolute;right:15px;bottom:18px;background:#00a2ff;color:#fff;border:0;
+padding:15px 28px;font-size:18px;font-weight:bold;border-radius:8px}
+#hud{position:fixed;top:8px;width:100%;text-align:center;font-size:20px;font-weight:bold;z-index:2;color:#fff}
 .btn{position:fixed;bottom:25px;width:85px;height:85px;border-radius:50%;border:0;
 background:#ffd400;font-weight:bold;font-size:17px;z-index:2}
 #pass{right:115px}#shoot{right:18px;background:#ff5722;color:#fff}
@@ -16,71 +32,79 @@ background:#ffd400;font-weight:bold;font-size:17px;z-index:2}
 background:rgba(255,255,255,.25);z-index:2}
 #stick{position:absolute;left:32px;top:32px;width:46px;height:46px;border-radius:50%;background:#fff}
 </style></head><body>
+
+<div id="team">
+<div id="side">
+<div class="icon">🧑🏾</div><div class="icon">🛡️</div>
+<div class="icon">👕</div><div class="icon">⚙️</div>
+<button id="back">&lt; Back</button>
+</div>
+<div id="pitch"></div>
+<div id="right">
+<small>Collective<br>Strength</small>
+<div id="strength">3146</div>
+<small>Player Bonus</small>
+<div id="bonus">x 3.30</div>
+</div>
+<button id="tomatch" onclick="document.getElementById('team').style.display='none'">To Match &gt;</button>
+</div>
+
 <div id="hud">HABSAN 0 - 0 CPU</div>
 <div id="joy"><div id="stick"></div></div>
 <button class="btn" id="pass" onclick="pass()">PASS</button>
 <button class="btn" id="shoot" onclick="shoot()">SHOOT</button>
+
 <script>
+// positions and ratings like the screenshot
+let squad=[
+['LWF',102,'Galvin',32,10],['RWF',104,'Flash',68,10],['CF',104,'Habsan',50,24],
+['CMF',99,'Victor',32,42],['AMF',101,'Maestro',68,42],['DMF',98,'Engine',50,60],
+['LB',99,'Kevin',14,76],['CB',99,'Wall',38,80],['CB',98,'Rock',62,80],
+['RB',99,'Speedy',86,76],['GK',104,'Safe Hands',50,94]];
+let pitchEl=document.getElementById('pitch');
+squad.forEach(p=>{let d=document.createElement('div');d.className='card';
+d.style.left=p[3]+'%';d.style.top=p[4]+'%';
+d.innerHTML='<div class="face">🧑🏾</div><b>'+p[1]+'</b> '+p[0]+'<br>'+p[2];
+pitchEl.appendChild(d)});
+
 let scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
 let cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
 let ren=new THREE.WebGLRenderer();ren.setSize(innerWidth,innerHeight);
 document.body.appendChild(ren.domElement);
 scene.add(new THREE.AmbientLight(0xffffff,.8));
-let sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(20,40,20);scene.add(sun);
-// pitch
 let pitch=new THREE.Mesh(new THREE.PlaneGeometry(60,90),
 new THREE.MeshLambertMaterial({color:0x159947}));
 pitch.rotation.x=-Math.PI/2;scene.add(pitch);
 function line(w,h,x,z){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
 new THREE.MeshBasicMaterial({color:0xffffff}));
 m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);scene.add(m)}
-line(60,.4,0,0);line(.4,90,-30,0);line(.4,90,30,0);
-line(60,.4,0,-45);line(60,.4,0,45);line(24,.4,0,-32);line(.4,13,-12,-38.5);line(.4,13,12,-38.5);
-let ring=new THREE.Mesh(new THREE.RingGeometry(7.6,8,40),
-new THREE.MeshBasicMaterial({color:0xffffff,side:2}));
-ring.rotation.x=-Math.PI/2;ring.position.y=.02;scene.add(ring);
-// goals
+line(60,.4,0,0);line(.4,90,-30,0);line(.4,90,30,0);line(60,.4,0,-45);line(60,.4,0,45);
 function goal(z){let g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0xffffff});
 [-6,6].forEach(x=>{let post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,4),mat);
 post.position.set(x,2,0);g.add(post)});
 let bar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,12.4),mat);
 bar.rotation.z=Math.PI/2;bar.position.y=4;g.add(bar);g.position.z=z;scene.add(g)}
 goal(-45);goal(45);
-// player with head, jersey, arms, legs
 function makePlayer(jersey,shorts){
-let g=new THREE.Group();
-let skin=new THREE.MeshLambertMaterial({color:0x8d5524});
+let g=new THREE.Group(),skin=new THREE.MeshLambertMaterial({color:0x8d5524});
 let jm=new THREE.MeshLambertMaterial({color:jersey});
-let sm=new THREE.MeshLambertMaterial({color:shorts});
-let head=new THREE.Mesh(new THREE.SphereGeometry(.42,16,16),skin);
-head.position.y=3.15;g.add(head);
-let hair=new THREE.Mesh(new THREE.SphereGeometry(.44,16,8,0,Math.PI*2,0,1.4),
-new THREE.MeshLambertMaterial({color:0x111111}));hair.position.y=3.22;g.add(hair);
-let torso=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.35,.6),jm);
-torso.position.y=2.15;g.add(torso);
-let hips=new THREE.Mesh(new THREE.BoxGeometry(1.05,.55,.58),sm);
-hips.position.y=1.35;g.add(hips);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.42,16,16),skin);head.position.y=3.15;g.add(head);
+let torso=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.35,.6),jm);torso.position.y=2.15;g.add(torso);
+let hips=new THREE.Mesh(new THREE.BoxGeometry(1.05,.55,.58),
+new THREE.MeshLambertMaterial({color:shorts}));hips.position.y=1.35;g.add(hips);
 let limbs=[];
 [-0.75,0.75].forEach(x=>{let arm=new THREE.Group();arm.position.set(x,2.65,0);
-let sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.2,.18,.55),jm);
-sleeve.position.y=-.25;arm.add(sleeve);
-let hand=new THREE.Mesh(new THREE.CylinderGeometry(.15,.13,.85),skin);
-hand.position.y=-.9;arm.add(hand);g.add(arm);limbs.push(arm)});
+let hand=new THREE.Mesh(new THREE.CylinderGeometry(.16,.14,1.25),skin);
+hand.position.y=-.6;arm.add(hand);g.add(arm);limbs.push(arm)});
 [-0.3,0.3].forEach(x=>{let leg=new THREE.Group();leg.position.set(x,1.25,0);
-let thigh=new THREE.Mesh(new THREE.CylinderGeometry(.22,.18,.65),skin);
-thigh.position.y=-.3;leg.add(thigh);
-let sock=new THREE.Mesh(new THREE.CylinderGeometry(.17,.15,.55),
-new THREE.MeshLambertMaterial({color:0xffffff}));sock.position.y=-.85;leg.add(sock);
-let boot=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.65),
-new THREE.MeshLambertMaterial({color:0x111111}));boot.position.set(0,-1.18,-.12);leg.add(boot);
-g.add(leg);limbs.push(leg)});
+let l=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,1.2),skin);
+l.position.y=-.6;leg.add(l);g.add(leg);limbs.push(leg)});
 g.userData.limbs=limbs;scene.add(g);return g}
-// 11 vs 11 formation
 let form=[[0,40],[-18,28],[-6,31],[6,31],[18,28],[-14,14],[0,17],[14,14],[-13,2],[0,5],[13,2]];
 let blue=form.map((p,i)=>{let m=makePlayer(i==0?0x00aa00:0x0044ff,0xffffff);
 m.position.set(p[0],0,p[1]);return{mesh:m,hx:p[0],hz:p[1]}});
 let red=form.map((p,i)=>{let m=makePlayer(i==0?0xff8800:0xff2222,0x111111);
-m.position.set(p[0],0,-p[1]);m.rotation.y=Math.PI;return{mesh:m,hx:p[0],hz:-p[1]}});
+m.position.set(p[0],0,-p[1]);return{mesh:m,hx:p[0],hz:-p[1]}});
 let ball=new THREE.Mesh(new THREE.SphereGeometry(.45,18,18),
 new THREE.MeshLambertMaterial({color:0xffffff}));scene.add(ball);
 let me=9,goals=0,bv=null,passTo=-1;
@@ -92,7 +116,6 @@ let d=t.mesh.position.distanceTo(ball.position)+(t.mesh.position.z>ball.position
 if(d<bd){bd=d;best=i}});passTo=best;
 bv=blue[best].mesh.position.clone().sub(ball.position).divideScalar(22);bv.y=0}
 function shoot(){if(!bv){passTo=-1;bv=new THREE.Vector3((0-ball.position.x)/25,.12,-1.15)}}
-// joystick
 let joy={x:0,y:0},joyEl=document.getElementById('joy'),stick=document.getElementById('stick');
 joyEl.ontouchmove=e=>{let r=joyEl.getBoundingClientRect(),t=e.touches[0];
 joy.x=Math.max(-1,Math.min(1,(t.clientX-r.left-55)/45));
@@ -105,34 +128,20 @@ let p=blue[me].mesh;
 p.position.x=Math.max(-28,Math.min(28,p.position.x+joy.x*.32));
 p.position.z=Math.max(-43,Math.min(43,p.position.z+joy.y*.32));
 if(joy.x||joy.y)p.rotation.y=Math.atan2(-joy.x,-joy.y);
-// running animation: arms and legs swing
-blue.concat(red).forEach((t,i)=>{let moving=(t==blue[me]&&(joy.x||joy.y));
-let s=moving?Math.sin(clock*2.2)*.75:Math.sin(clock+i)*.06;
-let L=t.mesh.userData.limbs;L[0].rotation.x=s;L[1].rotation.x=-s;
-L[2].rotation.x=-s;L[3].rotation.x=s});
-// teammates and opponents shift with ball
+blue.concat(red).forEach((t,i)=>{let s=(t==blue[me]&&(joy.x||joy.y))?Math.sin(clock*2.2)*.75:Math.sin(clock+i)*.06;
+let L=t.mesh.userData.limbs;L[0].rotation.x=s;L[1].rotation.x=-s;L[2].rotation.x=-s;L[3].rotation.x=s});
 blue.forEach((t,i)=>{if(i!=me&&i!=0){t.mesh.position.x+=(t.hx+ball.position.x*.15-t.mesh.position.x)*.02;
-t.mesh.position.z+=(t.hz+(ball.position.z)*.1-t.mesh.position.z)*.02}});
+t.mesh.position.z+=(t.hz+ball.position.z*.1-t.mesh.position.z)*.02}});
 red.forEach((t,i)=>{if(i!=0){t.mesh.position.x+=(t.hx+ball.position.x*.15-t.mesh.position.x)*.02;
-t.mesh.position.z+=(t.hz+(ball.position.z)*.1-t.mesh.position.z)*.02}});
-// goalkeepers follow ball
-blue[0].mesh.position.x+=(Math.max(-6,Math.min(6,ball.position.x))-blue[0].mesh.position.x)*.08;
+t.mesh.position.z+=(t.hz+ball.position.z*.1-t.mesh.position.z)*.02}});
 red[0].mesh.position.x+=(Math.max(-6,Math.min(6,ball.position.x))-red[0].mesh.position.x)*.1;
-// nearest red chases you
-let chase=[...red.slice(1)].sort((a,b)=>a.mesh.position.distanceTo(p.position)-b.mesh.position.distanceTo(p.position))[0];
-let d=chase.mesh.position.distanceTo(p.position);
-if(d<16&&!bv){chase.mesh.position.lerp(p.position,.012);
-chase.mesh.rotation.y=Math.atan2(p.position.x-chase.mesh.position.x,p.position.z-chase.mesh.position.z)}
-if(d<1.6&&!bv){alert('Ball stolen! 😬');reset()}
+blue[0].mesh.position.x+=(Math.max(-6,Math.min(6,ball.position.x))-blue[0].mesh.position.x)*.08;
 if(!bv){ball.position.set(p.position.x+Math.sin(p.rotation.y)*-.9,.45,p.position.z+Math.cos(p.rotation.y)*-.9)}
-else{ball.position.add(bv);ball.rotation.x-=.3;
-if(passTo>=0&&ball.position.distanceTo(blue[passTo].mesh.position)<1.6){
-me=passTo;bv=null;passTo=-1}
+else{ball.position.add(bv);
+if(passTo>=0&&ball.position.distanceTo(blue[passTo].mesh.position)<1.6){me=passTo;bv=null;passTo=-1}
 else if(passTo<0){
-if(Math.abs(ball.position.x-red[0].mesh.position.x)<2&&ball.position.z<-41){alert('SAVED by GK! 🧤');reset()}
 if(ball.position.z<-45&&Math.abs(ball.position.x)<6){goals++;
-document.getElementById('hud').innerText='HABSAN '+goals+' - 0 CPU';
-alert('GOOOAL! ⚽🔥');reset()}
+document.getElementById('hud').innerText='HABSAN '+goals+' - 0 CPU';alert('GOOOAL! ⚽🔥');reset()}
 if(ball.position.z<-48||Math.abs(ball.position.x)>32)reset()}}
 cam.position.set(p.position.x*.55,26,p.position.z+30);
 cam.lookAt(p.position.x*.7,0,p.position.z-14);
