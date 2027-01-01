@@ -1,0 +1,15 @@
+{
+  "name": "Habsan Auto Tech",
+  "short_name": "Habsan Auto",
+  "start_url": "Biashara.html",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#001a4d",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/color/512/car.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
