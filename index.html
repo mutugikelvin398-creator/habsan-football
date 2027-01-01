@@ -1,77 +1,137 @@
 <!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Habsan Football</title>
+<title>Habsan Football 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-body{margin:0;background:#001a4d;color:#fff;font-family:Arial;text-align:center;overflow:hidden}
-h1{color:#ffd400;margin:25px 0 5px;font-size:38px}.sub{letter-spacing:3px;margin-bottom:35px}
-.menu button{display:block;width:80%;margin:14px auto;padding:18px;font-size:22px;font-weight:bold;border:0;border-radius:14px;background:#073b8f;color:#fff}
-.menu .play{background:#ffd400;color:#001a4d;font-size:28px}
-#game{display:none}canvas{background:#159947;border:3px solid #fff;border-radius:10px;touch-action:none}
-.btn{background:#ffd400;border:0;padding:14px 26px;font-size:18px;font-weight:bold;border-radius:30px;margin:8px}
+body{margin:0;overflow:hidden;background:#001a4d;font-family:Arial;color:#fff}
+#hud{position:fixed;top:8px;width:100%;text-align:center;font-size:20px;font-weight:bold;z-index:2}
+.btn{position:fixed;bottom:25px;width:85px;height:85px;border-radius:50%;border:0;
+background:#ffd400;font-weight:bold;font-size:17px;z-index:2}
+#pass{right:115px}#shoot{right:18px;background:#ff5722;color:#fff}
+#joy{position:fixed;left:22px;bottom:22px;width:110px;height:110px;border-radius:50%;
+background:rgba(255,255,255,.25);z-index:2}
+#stick{position:absolute;left:32px;top:32px;width:46px;height:46px;border-radius:50%;background:#fff}
 </style></head><body>
-<div id="menu" class="menu">
-<h1>HABSAN<br>FOOTBALL</h1><div class="sub">THE PITCH IS OURS</div>
-<button class="play" onclick="start()">▶ PLAY 11 vs 11</button>
-<button onclick="alert('My Team coming soon')">👕 MY TEAM</button>
-</div>
-<div id="game">
-<h3 id="score">HABSAN 0 - 0 CPU | 90s</h3>
-<canvas id="c" width="350" height="470"></canvas><br>
-<button class="btn" onclick="pass()">PASS</button>
-<button class="btn" onclick="shoot()">SHOOT ⚽</button>
-</div>
+<div id="hud">HABSAN 0 - 0 CPU</div>
+<div id="joy"><div id="stick"></div></div>
+<button class="btn" id="pass" onclick="pass()">PASS</button>
+<button class="btn" id="shoot" onclick="shoot()">SHOOT</button>
 <script>
-let c=document.getElementById('c'),x=c.getContext('2d');
-let goals=0,time=90,tx=175,ty=300,playing=false,me=9;
-// formation: GK, 4 DF, 3 MF, 3 FW
-let form=[[175,445],[55,390],[130,400],[220,400],[295,390],[80,320],[175,335],[270,320],[70,250],[175,265],[280,250]];
-let blue,red,b;
-function make(){
-blue=form.map((p,i)=>({x:p[0],y:p[1],hx:p[0],hy:p[1],n:i+1}));
-red=form.map((p,i)=>({x:p[0],y:470-p[1],hx:p[0],hy:470-p[1],n:i+1}));
-me=9;tx=blue[me].x;ty=blue[me].y;
-b={x:blue[me].x,y:blue[me].y-18,vx:0,vy:0,free:false,passTo:-1}}
-make();
-function start(){menu.style.display='none';game.style.display='block';playing=true}
-c.ontouchmove=e=>{let r=c.getBoundingClientRect(),t=e.touches[0];tx=t.clientX-r.left;ty=t.clientY-r.top;e.preventDefault()};
-function pass(){if(b.free)return;let best=-1,bd=9999;
-blue.forEach((t,i)=>{if(i==0||i==me)return;let d=Math.hypot(t.x-b.x,t.y-b.y)+(t.y>b.y?120:0);
-if(d<bd){bd=d;best=i}});
-b.free=true;b.passTo=best;b.vx=(blue[best].x-b.x)/16;b.vy=(blue[best].y-b.y)/16}
-function shoot(){if(!b.free){b.free=true;b.passTo=-1;b.vy=-10;b.vx=(175-b.x)/22}}
-setInterval(()=>{if(playing&&time>0){time--;score.innerText=`HABSAN ${goals} - 0 CPU | ${time}s`;
-if(time==0)alert('FULL TIME! Goals: '+goals)}},1000);
-function circle(px,py,col,txt){x.fillStyle=col;x.beginPath();x.arc(px,py,13,0,7);x.fill();
-x.fillStyle='#fff';x.font='bold 11px Arial';x.fillText(txt,px-7,py+4)}
-function draw(){
-x.clearRect(0,0,350,470);x.strokeStyle='#fff';x.lineWidth=3;
-x.strokeRect(12,12,326,446);x.beginPath();x.moveTo(12,235);x.lineTo(338,235);x.stroke();
-x.beginPath();x.arc(175,235,48,0,7);x.stroke();
-x.strokeRect(90,12,170,65);x.strokeRect(90,393,170,65);
-x.strokeRect(125,0,100,16);x.strokeRect(125,454,100,16);
-let p=blue[me];p.x+=(tx-p.x)*.13;p.y+=(ty-p.y)*.13;
-// teammates keep formation, shift with ball
-blue.forEach((t,i)=>{if(i!=me&&i!=0){t.x+=((t.hx+(b.x-175)*.15)-t.x)*.03;
-t.y+=((t.hy+(b.y-235)*.12)-t.y)*.03}});
-red.forEach((t,i)=>{if(i!=0){t.x+=((t.hx+(b.x-175)*.15)-t.x)*.03;
-t.y+=((t.hy+(b.y-235)*.12)-t.y)*.03}});
-// both goalkeepers follow ball
-blue[0].x+=(Math.max(130,Math.min(220,b.x))-blue[0].x)*.08;blue[0].y=445;
-red[0].x+=(Math.max(130,Math.min(220,b.x))-red[0].x)*.1;red[0].y=25;
-// nearest 2 red players chase you
-let sorted=[...red.slice(1)].sort((a,b2)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b2.x-p.x,b2.y-p.y));
-sorted.slice(0,2).forEach(d=>{let dx=p.x-d.x,dy=p.y-d.y,dist=Math.hypot(dx,dy)||1;
-if(dist<120&&!b.free){d.x+=dx/dist*1.05;d.y+=dy/dist*1.05}
-if(dist<24&&!b.free){alert('Ball stolen! 😬');make()}});
-if(!b.free){b.x=p.x;b.y=p.y-17}else{b.x+=b.vx;b.y+=b.vy;
-if(b.passTo>=0){let t=blue[b.passTo];
-if(Math.hypot(b.x-t.x,b.y-t.y)<18){me=b.passTo;tx=t.x;ty=t.y;b.free=false;b.passTo=-1}}
-else{if(Math.abs(b.x-red[0].x)<26&&b.y<42){alert('SAVED by GK! 🧤');make()}
-if(b.y<14&&b.x>125&&b.x<225){goals++;alert('GOOOAL! ⚽🔥');make()}
-if(b.y<-10||b.x<0||b.x>350)make()}}
-red.forEach(t=>circle(t.x,t.y,t.n==1?'orange':'red',t.n));
-blue.forEach((t,i)=>circle(t.x,t.y,i==me?'#ffd400':(t.n==1?'green':'blue'),t.n));
-x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y,8,0,7);x.fill();x.strokeStyle='#000';x.stroke();
-requestAnimationFrame(draw)}
-draw();
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
+let cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
+let ren=new THREE.WebGLRenderer();ren.setSize(innerWidth,innerHeight);
+document.body.appendChild(ren.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.8));
+let sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(20,40,20);scene.add(sun);
+// pitch
+let pitch=new THREE.Mesh(new THREE.PlaneGeometry(60,90),
+new THREE.MeshLambertMaterial({color:0x159947}));
+pitch.rotation.x=-Math.PI/2;scene.add(pitch);
+function line(w,h,x,z){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+new THREE.MeshBasicMaterial({color:0xffffff}));
+m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);scene.add(m)}
+line(60,.4,0,0);line(.4,90,-30,0);line(.4,90,30,0);
+line(60,.4,0,-45);line(60,.4,0,45);line(24,.4,0,-32);line(.4,13,-12,-38.5);line(.4,13,12,-38.5);
+let ring=new THREE.Mesh(new THREE.RingGeometry(7.6,8,40),
+new THREE.MeshBasicMaterial({color:0xffffff,side:2}));
+ring.rotation.x=-Math.PI/2;ring.position.y=.02;scene.add(ring);
+// goals
+function goal(z){let g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0xffffff});
+[-6,6].forEach(x=>{let post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,4),mat);
+post.position.set(x,2,0);g.add(post)});
+let bar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,12.4),mat);
+bar.rotation.z=Math.PI/2;bar.position.y=4;g.add(bar);g.position.z=z;scene.add(g)}
+goal(-45);goal(45);
+// player with head, jersey, arms, legs
+function makePlayer(jersey,shorts){
+let g=new THREE.Group();
+let skin=new THREE.MeshLambertMaterial({color:0x8d5524});
+let jm=new THREE.MeshLambertMaterial({color:jersey});
+let sm=new THREE.MeshLambertMaterial({color:shorts});
+let head=new THREE.Mesh(new THREE.SphereGeometry(.42,16,16),skin);
+head.position.y=3.15;g.add(head);
+let hair=new THREE.Mesh(new THREE.SphereGeometry(.44,16,8,0,Math.PI*2,0,1.4),
+new THREE.MeshLambertMaterial({color:0x111111}));hair.position.y=3.22;g.add(hair);
+let torso=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.35,.6),jm);
+torso.position.y=2.15;g.add(torso);
+let hips=new THREE.Mesh(new THREE.BoxGeometry(1.05,.55,.58),sm);
+hips.position.y=1.35;g.add(hips);
+let limbs=[];
+[-0.75,0.75].forEach(x=>{let arm=new THREE.Group();arm.position.set(x,2.65,0);
+let sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.2,.18,.55),jm);
+sleeve.position.y=-.25;arm.add(sleeve);
+let hand=new THREE.Mesh(new THREE.CylinderGeometry(.15,.13,.85),skin);
+hand.position.y=-.9;arm.add(hand);g.add(arm);limbs.push(arm)});
+[-0.3,0.3].forEach(x=>{let leg=new THREE.Group();leg.position.set(x,1.25,0);
+let thigh=new THREE.Mesh(new THREE.CylinderGeometry(.22,.18,.65),skin);
+thigh.position.y=-.3;leg.add(thigh);
+let sock=new THREE.Mesh(new THREE.CylinderGeometry(.17,.15,.55),
+new THREE.MeshLambertMaterial({color:0xffffff}));sock.position.y=-.85;leg.add(sock);
+let boot=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.65),
+new THREE.MeshLambertMaterial({color:0x111111}));boot.position.set(0,-1.18,-.12);leg.add(boot);
+g.add(leg);limbs.push(leg)});
+g.userData.limbs=limbs;scene.add(g);return g}
+// 11 vs 11 formation
+let form=[[0,40],[-18,28],[-6,31],[6,31],[18,28],[-14,14],[0,17],[14,14],[-13,2],[0,5],[13,2]];
+let blue=form.map((p,i)=>{let m=makePlayer(i==0?0x00aa00:0x0044ff,0xffffff);
+m.position.set(p[0],0,p[1]);return{mesh:m,hx:p[0],hz:p[1]}});
+let red=form.map((p,i)=>{let m=makePlayer(i==0?0xff8800:0xff2222,0x111111);
+m.position.set(p[0],0,-p[1]);m.rotation.y=Math.PI;return{mesh:m,hx:p[0],hz:-p[1]}});
+let ball=new THREE.Mesh(new THREE.SphereGeometry(.45,18,18),
+new THREE.MeshLambertMaterial({color:0xffffff}));scene.add(ball);
+let me=9,goals=0,bv=null,passTo=-1;
+function reset(){blue.forEach(t=>t.mesh.position.set(t.hx,0,t.hz));
+red.forEach(t=>t.mesh.position.set(t.hx,0,t.hz));me=9;bv=null;passTo=-1}
+function pass(){if(bv)return;let best=10,bd=999;
+blue.forEach((t,i)=>{if(i==0||i==me)return;
+let d=t.mesh.position.distanceTo(ball.position)+(t.mesh.position.z>ball.position.z?25:0);
+if(d<bd){bd=d;best=i}});passTo=best;
+bv=blue[best].mesh.position.clone().sub(ball.position).divideScalar(22);bv.y=0}
+function shoot(){if(!bv){passTo=-1;bv=new THREE.Vector3((0-ball.position.x)/25,.12,-1.15)}}
+// joystick
+let joy={x:0,y:0},joyEl=document.getElementById('joy'),stick=document.getElementById('stick');
+joyEl.ontouchmove=e=>{let r=joyEl.getBoundingClientRect(),t=e.touches[0];
+joy.x=Math.max(-1,Math.min(1,(t.clientX-r.left-55)/45));
+joy.y=Math.max(-1,Math.min(1,(t.clientY-r.top-55)/45));
+stick.style.left=(32+joy.x*30)+'px';stick.style.top=(32+joy.y*30)+'px';e.preventDefault()};
+joyEl.ontouchend=()=>{joy={x:0,y:0};stick.style.left='32px';stick.style.top='32px'};
+let clock=0;
+function animate(){requestAnimationFrame(animate);clock+=.18;
+let p=blue[me].mesh;
+p.position.x=Math.max(-28,Math.min(28,p.position.x+joy.x*.32));
+p.position.z=Math.max(-43,Math.min(43,p.position.z+joy.y*.32));
+if(joy.x||joy.y)p.rotation.y=Math.atan2(-joy.x,-joy.y);
+// running animation: arms and legs swing
+blue.concat(red).forEach((t,i)=>{let moving=(t==blue[me]&&(joy.x||joy.y));
+let s=moving?Math.sin(clock*2.2)*.75:Math.sin(clock+i)*.06;
+let L=t.mesh.userData.limbs;L[0].rotation.x=s;L[1].rotation.x=-s;
+L[2].rotation.x=-s;L[3].rotation.x=s});
+// teammates and opponents shift with ball
+blue.forEach((t,i)=>{if(i!=me&&i!=0){t.mesh.position.x+=(t.hx+ball.position.x*.15-t.mesh.position.x)*.02;
+t.mesh.position.z+=(t.hz+(ball.position.z)*.1-t.mesh.position.z)*.02}});
+red.forEach((t,i)=>{if(i!=0){t.mesh.position.x+=(t.hx+ball.position.x*.15-t.mesh.position.x)*.02;
+t.mesh.position.z+=(t.hz+(ball.position.z)*.1-t.mesh.position.z)*.02}});
+// goalkeepers follow ball
+blue[0].mesh.position.x+=(Math.max(-6,Math.min(6,ball.position.x))-blue[0].mesh.position.x)*.08;
+red[0].mesh.position.x+=(Math.max(-6,Math.min(6,ball.position.x))-red[0].mesh.position.x)*.1;
+// nearest red chases you
+let chase=[...red.slice(1)].sort((a,b)=>a.mesh.position.distanceTo(p.position)-b.mesh.position.distanceTo(p.position))[0];
+let d=chase.mesh.position.distanceTo(p.position);
+if(d<16&&!bv){chase.mesh.position.lerp(p.position,.012);
+chase.mesh.rotation.y=Math.atan2(p.position.x-chase.mesh.position.x,p.position.z-chase.mesh.position.z)}
+if(d<1.6&&!bv){alert('Ball stolen! 😬');reset()}
+if(!bv){ball.position.set(p.position.x+Math.sin(p.rotation.y)*-.9,.45,p.position.z+Math.cos(p.rotation.y)*-.9)}
+else{ball.position.add(bv);ball.rotation.x-=.3;
+if(passTo>=0&&ball.position.distanceTo(blue[passTo].mesh.position)<1.6){
+me=passTo;bv=null;passTo=-1}
+else if(passTo<0){
+if(Math.abs(ball.position.x-red[0].mesh.position.x)<2&&ball.position.z<-41){alert('SAVED by GK! 🧤');reset()}
+if(ball.position.z<-45&&Math.abs(ball.position.x)<6){goals++;
+document.getElementById('hud').innerText='HABSAN '+goals+' - 0 CPU';
+alert('GOOOAL! ⚽🔥');reset()}
+if(ball.position.z<-48||Math.abs(ball.position.x)>32)reset()}}
+cam.position.set(p.position.x*.55,26,p.position.z+30);
+cam.lookAt(p.position.x*.7,0,p.position.z-14);
+ren.render(scene,cam)}
+animate();
 </script></body></html>
