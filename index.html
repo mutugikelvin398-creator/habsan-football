@@ -1,84 +1,77 @@
-<!<!DOCTYPE html>
+<!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Habsan Football</title>
 <style>
 body{margin:0;background:#001a4d;color:#fff;font-family:Arial;text-align:center;overflow:hidden}
-h1{color:#ffd400;margin:25px 0 5px;font-size:38px}
-.sub{letter-spacing:3px;margin-bottom:35px}
+h1{color:#ffd400;margin:25px 0 5px;font-size:38px}.sub{letter-spacing:3px;margin-bottom:35px}
 .menu button{display:block;width:80%;margin:14px auto;padding:18px;font-size:22px;font-weight:bold;border:0;border-radius:14px;background:#073b8f;color:#fff}
 .menu .play{background:#ffd400;color:#001a4d;font-size:28px}
-#game,#team{display:none}
-canvas{background:#159947;border:3px solid #fff;border-radius:10px;touch-action:none}
+#game{display:none}canvas{background:#159947;border:3px solid #fff;border-radius:10px;touch-action:none}
 .btn{background:#ffd400;border:0;padding:14px 26px;font-size:18px;font-weight:bold;border-radius:30px;margin:8px}
-.card{background:#073b8f;margin:10px auto;padding:14px;width:80%;border-radius:12px;font-size:19px}
 </style></head><body>
-
 <div id="menu" class="menu">
 <h1>HABSAN<br>FOOTBALL</h1><div class="sub">THE PITCH IS OURS</div>
-<button class="play" onclick="start()">▶ PLAY MATCH</button>
-<button onclick="showTeam()">👕 MY TEAM</button>
-<button onclick="alert('Players coming in v3!')">⭐ PLAYERS</button>
+<button class="play" onclick="start()">▶ PLAY 11 vs 11</button>
+<button onclick="alert('My Team coming soon')">👕 MY TEAM</button>
 </div>
-
-<div id="team">
-<h1>MY TEAM</h1>
-<div class="card">⭐ 90 FW - Habsan Striker</div>
-<div class="card">⭐ 88 MF - Captain 10</div>
-<div class="card">⭐ 86 DF - Wall Defender</div>
-<div class="card">⭐ 85 GK - Safe Hands</div>
-<button class="btn" onclick="back()">← BACK</button>
-</div>
-
 <div id="game">
-<h3 id="score">HABSAN 0 - 0 CPU | 60s</h3>
-<canvas id="c" width="350" height="430"></canvas><br>
+<h3 id="score">HABSAN 0 - 0 CPU | 90s</h3>
+<canvas id="c" width="350" height="470"></canvas><br>
 <button class="btn" onclick="pass()">PASS</button>
 <button class="btn" onclick="shoot()">SHOOT ⚽</button>
 </div>
-
 <script>
 let c=document.getElementById('c'),x=c.getContext('2d');
-let me=0,goals=0,time=60,tx=175,ty=360,playing=false;
-let team=[{x:175,y:360,n:10},{x:70,y:280,n:7},{x:280,y:280,n:11}];
-let defs=[{x:100,y:150},{x:250,y:150},{x:175,y:90}];
-let b={x:175,y:335,vx:0,vy:0,free:false,passTo:-1};
-let k={x:175,dir:2};
-function showTeam(){menu.style.display='none';teamDiv()}
-function teamDiv(){document.getElementById('team').style.display='block'}
-function back(){document.getElementById('team').style.display='none';menu.style.display='block'}
-function start(){menu.style.display='none';document.getElementById('game').style.display='block';playing=true}
+let goals=0,time=90,tx=175,ty=300,playing=false,me=9;
+// formation: GK, 4 DF, 3 MF, 3 FW
+let form=[[175,445],[55,390],[130,400],[220,400],[295,390],[80,320],[175,335],[270,320],[70,250],[175,265],[280,250]];
+let blue,red,b;
+function make(){
+blue=form.map((p,i)=>({x:p[0],y:p[1],hx:p[0],hy:p[1],n:i+1}));
+red=form.map((p,i)=>({x:p[0],y:470-p[1],hx:p[0],hy:470-p[1],n:i+1}));
+me=9;tx=blue[me].x;ty=blue[me].y;
+b={x:blue[me].x,y:blue[me].y-18,vx:0,vy:0,free:false,passTo:-1}}
+make();
+function start(){menu.style.display='none';game.style.display='block';playing=true}
 c.ontouchmove=e=>{let r=c.getBoundingClientRect(),t=e.touches[0];tx=t.clientX-r.left;ty=t.clientY-r.top;e.preventDefault()};
-function pass(){if(b.free)return;let n=(me+1)%3;b.free=true;b.passTo=n;
-b.vx=(team[n].x-b.x)/18;b.vy=(team[n].y-b.y)/18}
-function shoot(){if(!b.free){b.free=true;b.passTo=-1;b.vy=-9;b.vx=(175-b.x)/25}}
-function reset(){team=[{x:175,y:360,n:10},{x:70,y:280,n:7},{x:280,y:280,n:11}];
-defs=[{x:100,y:150},{x:250,y:150},{x:175,y:90}];me=0;tx=175;ty=360;
-b={x:175,y:335,vx:0,vy:0,free:false,passTo:-1}}
-setInterval(()=>{if(playing&&time>0){time--;
-score.innerText=`HABSAN ${goals} - 0 CPU | ${time}s`;
+function pass(){if(b.free)return;let best=-1,bd=9999;
+blue.forEach((t,i)=>{if(i==0||i==me)return;let d=Math.hypot(t.x-b.x,t.y-b.y)+(t.y>b.y?120:0);
+if(d<bd){bd=d;best=i}});
+b.free=true;b.passTo=best;b.vx=(blue[best].x-b.x)/16;b.vy=(blue[best].y-b.y)/16}
+function shoot(){if(!b.free){b.free=true;b.passTo=-1;b.vy=-10;b.vx=(175-b.x)/22}}
+setInterval(()=>{if(playing&&time>0){time--;score.innerText=`HABSAN ${goals} - 0 CPU | ${time}s`;
 if(time==0)alert('FULL TIME! Goals: '+goals)}},1000);
-function circle(px,py,col,txt){x.fillStyle=col;x.beginPath();x.arc(px,py,16,0,7);x.fill();
-x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(txt,px-8,py+5)}
+function circle(px,py,col,txt){x.fillStyle=col;x.beginPath();x.arc(px,py,13,0,7);x.fill();
+x.fillStyle='#fff';x.font='bold 11px Arial';x.fillText(txt,px-7,py+4)}
 function draw(){
-x.clearRect(0,0,350,430);x.strokeStyle='#fff';x.lineWidth=3;
-x.strokeRect(15,15,320,400);x.beginPath();x.moveTo(15,215);x.lineTo(335,215);x.stroke();
-x.beginPath();x.arc(175,215,50,0,7);x.stroke();x.strokeRect(95,15,160,70);x.strokeRect(125,0,100,18);
-let p=team[me];p.x+=(tx-p.x)*.12;p.y+=(ty-p.y)*.12;
-team.forEach((t,i)=>{if(i!=me)t.y+=Math.sin(Date.now()/500+i)*.4});
-k.x+=k.dir;if(k.x>235||k.x<115)k.dir*=-1;
-defs.forEach(d=>{let dx=p.x-d.x,dy=p.y-d.y,dist=Math.hypot(dx,dy);
-if(dist<130&&!b.free){d.x+=dx/dist*1.1;d.y+=dy/dist*1.1}
-if(dist<28&&!b.free){alert('Ball stolen! 😬');reset()}});
-if(!b.free){b.x=p.x;b.y=p.y-22}else{b.x+=b.vx;b.y+=b.vy;
-if(b.passTo>=0){let t=team[b.passTo];
-if(Math.hypot(b.x-t.x,b.y-t.y)<20){me=b.passTo;tx=t.x;ty=t.y;b.free=false;b.passTo=-1}}
-else{if(Math.abs(b.x-k.x)<28&&b.y<45){alert('SAVED! 🧤');reset()}
-if(b.y<15&&b.x>125&&b.x<225){goals++;alert('GOOOAL! ⚽🔥');reset()}
-if(b.y<-10||b.x<0||b.x>350)reset()}}
-defs.forEach(d=>circle(d.x,d.y,'red',''));
-circle(k.x,38,'red','GK');
-team.forEach((t,i)=>circle(t.x,t.y,i==me?'#ffd400':'blue',t.n));
-x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y,9,0,7);x.fill();x.strokeStyle='#000';x.stroke();
+x.clearRect(0,0,350,470);x.strokeStyle='#fff';x.lineWidth=3;
+x.strokeRect(12,12,326,446);x.beginPath();x.moveTo(12,235);x.lineTo(338,235);x.stroke();
+x.beginPath();x.arc(175,235,48,0,7);x.stroke();
+x.strokeRect(90,12,170,65);x.strokeRect(90,393,170,65);
+x.strokeRect(125,0,100,16);x.strokeRect(125,454,100,16);
+let p=blue[me];p.x+=(tx-p.x)*.13;p.y+=(ty-p.y)*.13;
+// teammates keep formation, shift with ball
+blue.forEach((t,i)=>{if(i!=me&&i!=0){t.x+=((t.hx+(b.x-175)*.15)-t.x)*.03;
+t.y+=((t.hy+(b.y-235)*.12)-t.y)*.03}});
+red.forEach((t,i)=>{if(i!=0){t.x+=((t.hx+(b.x-175)*.15)-t.x)*.03;
+t.y+=((t.hy+(b.y-235)*.12)-t.y)*.03}});
+// both goalkeepers follow ball
+blue[0].x+=(Math.max(130,Math.min(220,b.x))-blue[0].x)*.08;blue[0].y=445;
+red[0].x+=(Math.max(130,Math.min(220,b.x))-red[0].x)*.1;red[0].y=25;
+// nearest 2 red players chase you
+let sorted=[...red.slice(1)].sort((a,b2)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b2.x-p.x,b2.y-p.y));
+sorted.slice(0,2).forEach(d=>{let dx=p.x-d.x,dy=p.y-d.y,dist=Math.hypot(dx,dy)||1;
+if(dist<120&&!b.free){d.x+=dx/dist*1.05;d.y+=dy/dist*1.05}
+if(dist<24&&!b.free){alert('Ball stolen! 😬');make()}});
+if(!b.free){b.x=p.x;b.y=p.y-17}else{b.x+=b.vx;b.y+=b.vy;
+if(b.passTo>=0){let t=blue[b.passTo];
+if(Math.hypot(b.x-t.x,b.y-t.y)<18){me=b.passTo;tx=t.x;ty=t.y;b.free=false;b.passTo=-1}}
+else{if(Math.abs(b.x-red[0].x)<26&&b.y<42){alert('SAVED by GK! 🧤');make()}
+if(b.y<14&&b.x>125&&b.x<225){goals++;alert('GOOOAL! ⚽🔥');make()}
+if(b.y<-10||b.x<0||b.x>350)make()}}
+red.forEach(t=>circle(t.x,t.y,t.n==1?'orange':'red',t.n));
+blue.forEach((t,i)=>circle(t.x,t.y,i==me?'#ffd400':(t.n==1?'green':'blue'),t.n));
+x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y,8,0,7);x.fill();x.strokeStyle='#000';x.stroke();
 requestAnimationFrame(draw)}
 draw();
 </script></body></html>
